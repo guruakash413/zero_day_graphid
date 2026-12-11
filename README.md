@@ -15,13 +15,44 @@
 
 ## Tech Stack
 
-- **Backend:** Python 3, Django, MySQL
+- **Backend:** Python 3.11+, Django, MySQL
 - **Machine Learning & Graphs:** `scikit-learn`, `NetworkX`, `pandas`, `numpy`, `joblib`
 - **Frontend & Reporting:** HTML5, CSS3, JavaScript, D3.js, Chart.js, ReportLab
 
 ## Local Setup (Windows / PowerShell)
 
-1. **Clone & create a virtual environment:**
+1. **Clone the repository and enter the project folder:**
+   ```powershell
+   git clone [https://github.com/guruakash413/zero_day_graphid.git](https://github.com/guruakash413/zero_day_graphid.git)
+   cd zero_day_graphid
+   ```
+
+2. **Create and activate a virtual environment:**
    ```powershell
    python -m venv zdenv
    .\zdenv\Scripts\activate
+   ```
+
+3. **Install dependencies** *(using `python -m pip` avoids Windows Application Control blocking `pip.exe`)*:
+   ```powershell
+   python -m pip install -r requirements.txt
+   ```
+
+4. **Configure environment variables & MySQL:**
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+   Open `.env`, set your `SECRET_KEY` and MySQL credentials, and ensure the target MySQL database exists.
+
+5. **Apply database migrations and create an Admin account:**
+   ```powershell
+   python manage.py check
+   python manage.py migrate
+   python manage.py createsuperuser
+   ```
+
+6. **Run the development server:**
+   ```powershell
+   python manage.py runserver
+   ```
+   Open `http://127.0.0.1:8000/` in your browser.
