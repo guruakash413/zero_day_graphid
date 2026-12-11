@@ -19,6 +19,31 @@
 - **Machine Learning & Graphs:** `scikit-learn`, `NetworkX`, `pandas`, `numpy`, `joblib`
 - **Frontend & Reporting:** HTML5, CSS3, JavaScript, D3.js, Chart.js, ReportLab
 
+## Project Structure
+
+```text
+zero_day_graphid/
+├── zeroday_ids/                  # Core Django configuration (settings, URLs, WSGI/ASGI)
+├── accounts/                     # CustomUser model, RBAC roles, login & operator enrollment
+├── dashboard/                    # Admin & Operator dashboards, latent-space embeddings view
+├── datasets/                     # CSV dataset upload, validation, and schema inspection
+├── training/                     # Self-supervised model training & benchmark metrics
+├── detection/                    # Live zero-day traffic scanning, alerts, and scan history
+├── reports/                      # ReportLab forensic PDF generation for training & scans
+├── ml_engine/                    # Graph construction & autoencoder inference engine
+│   └── pipeline.py
+├── templates/                    # Django HTML templates (auth, SOC consoles, visualizations)
+├── static/                       # Custom CSS, JS, D3.js/Chart.js frontend assets
+├── cicids_burst_capture.csv      # Sample burst-attack traffic capture for testing
+├── cicids_realistic_test.csv     # Sample mixed-traffic evaluation dataset
+├── clean_nominal_traffic.csv     # Sample clean baseline traffic dataset
+├── manage.py                     # Django CLI entry point
+├── requirements.txt              # Python package dependencies
+├── .env.example                  # Environment variable template (DB & secret key)
+├── .gitignore                    # Excludes zdenv/, .env, media/, and cache files
+└── README.md                     # Project documentation
+```
+
 ## Local Setup (Windows / PowerShell)
 
 1. **Clone the repository and enter the project folder:**
