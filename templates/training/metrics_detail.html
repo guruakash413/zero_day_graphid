@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+
+{% block title %}Metrics: {{ job.job_name }} - ZERO//TRACE{% endblock %}
+{% block breadcrumb %}MODEL METRICS{% endblock %}
+
+{% block content %}
+<a href="{% url 'training_list' %}" class="text-decoration-none font-mono small d-inline-block mb-3" style="color: var(--neon-cyan);">
+    &larr; BACK TO MODEL TRAINING LAB
+</a>
+
+<div class="zt-hero-card d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+        <h3 class="fw-bold text-white mb-1">{{ job.job_name }}</h3>
+        <div class="font-mono small text-secondary">
+            Dataset: <span class="text-white">{{ job.dataset.name }}</span> &nbsp;|&nbsp;
+            Executed: {{ job.created_at|date:"d M Y H:i" }} &nbsp;|&nbsp;
+            Threshold: <span style="color: var(--neon-cyan);">{{ job.anomaly_threshold }}</span>
+        </div>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <a href="{% url 'generate_training_report' job.id %}" class="zt-btn-cyan">
+            <i class="bi bi-file-earmark-pdf-fill"></i> EXPORT TRAINING PDF
+        </a>
+        <span class="zt-badge-cyan">{{ job.status }}</span>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="zt-card p-3">
+            <div class="font-mono small text-secondary">ACCURACY</div>
+            <div class="fs-2 fw-bold mt-1" style="color: var(--neon-cyan);">{{ job.accuracy }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="zt-card p-3">
+            <div class="font-mono small text-secondary">F1 SCORE</div>
+            <div class="fs-2 fw-bold mt-1" style="color: var(--neon-purple);">{{ job.f1_score }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="zt-card p-3">
+            <div class="font-mono small text-secondary">PRECISION</div>
+            <div class="fs-2 fw-bold text-white mt-1">{{ job.precision_score }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="zt-card p-3">
+            <div class="font-mono small text-secondary">RECALL</div>
+            <div class="fs-2 fw-bold mt-1" style="color: var(--neon-green);">{{ job.recall_score }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="zt-card p-4">
+    <div class="fw-semibold text-white small mb-3">
+        <i class="bi bi-graph-down text-info me-2"></i>Self-Supervised Autoencoder Reconstruction Loss Curve
+    </div>
+    <div style="height: 280px;">
+        <canvas id="lossCurveChart"></canvas>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const lossData = {{ job.loss_history|safe }};
+    const labels = lossData.map((_, i) => `Ep ${i + 1}`);
+    const ctx = document.getElementById("lossCurveChart").getContext("2d");
+    new Chart(ctx, {
+        type: "line",
+        data: {
+            labels: labels,
+            datasets: [{
+                label: "Reconstruction MSE Loss",
+                data: lossData,
+                borderColor: "#00e5ff",
+                backgroundColor: "rgba(0, 229, 255, 0.12)",
+                fill: true,
+                tension: 0.35,
+                pointRadius: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { ticks: { color: "#64748b" }, grid: { color: "rgba(148,163,184,0.08)" } },
+                x: { ticks: { color: "#64748b", maxTicksLimit: 12 }, grid: { display: false } }
+            },
+            plugins: { legend: { labels: { color: "#cbd5e1" } } }
+        }
+    });
+});
+</script>
+{% endblock %}

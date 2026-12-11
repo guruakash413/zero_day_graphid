@@ -1,0 +1,65 @@
+{% extends 'accounts/auth_base.html' %}
+
+{% block title %}Register - ZERO//TRACE{% endblock %}
+
+{% block auth_card %}
+<div class="zt-sentinel-card">
+    <div class="zt-sentinel-corner-tl"></div>
+    <div class="zt-sentinel-corner-br"></div>
+
+    <h4 class="fw-bold text-white mb-1" style="letter-spacing: 0.05em;">SENTINEL | SOC ENROLL</h4>
+    <p class="font-mono mb-4" style="font-size: 0.68rem; color: #64748b; letter-spacing: 0.1em;">
+        THREAT INTELLIGENCE PLATFORM v4.8
+    </p>
+
+    {% if form.errors %}
+        <div class="alert alert-danger py-2 small font-mono">
+            {% for field in form %}
+                {% for error in field.errors %}
+                    <div><strong>{{ field.label }}:</strong> {{ error }}</div>
+                {% endfor %}
+            {% endfor %}
+            {% for error in form.non_field_errors %}
+                <div>{{ error }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+            <label class="zt-auth-label">Username*</label>
+            {{ form.username }}
+        </div>
+
+        <div class="mb-3">
+            <label class="zt-auth-label">Email*</label>
+            {{ form.email }}
+        </div>
+
+        <div class="mb-3">
+            <label class="zt-auth-label">Organization</label>
+            {{ form.organization }}
+        </div>
+
+        <div class="mb-3">
+            <label class="zt-auth-label">Password*</label>
+            {{ form.password1 }}
+        </div>
+
+        <div class="mb-4">
+            <label class="zt-auth-label">Confirm Password*</label>
+            {{ form.password2 }}
+        </div>
+
+        <button type="submit" class="zt-btn-gradient">
+            ENROLL OPERATOR &nbsp;&rarr;
+        </button>
+    </form>
+</div>
+
+<div class="text-center mt-3 small text-secondary">
+    Already have an active operator profile?
+    <a href="{% url 'login' %}" class="text-decoration-none fw-semibold" style="color: var(--neon-cyan);">Login here</a>
+</div>
+{% endblock %}

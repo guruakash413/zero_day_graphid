@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+
+{% block title %}Profile - ZERO//TRACE{% endblock %}
+{% block breadcrumb %}ANALYST PROFILE{% endblock %}
+
+{% block content %}
+<div style="max-width: 780px; margin: 0 auto;">
+    <a href="{% url 'dashboard' %}" class="text-decoration-none font-mono small d-inline-block mb-3" style="color: var(--neon-cyan); font-size: 0.72rem; letter-spacing: 0.08em;">
+        &larr; BACK TO DASHBOARD
+    </a>
+
+    <div class="zt-profile-card">
+        <div class="zt-profile-header">
+            <div class="fw-semibold text-white d-flex align-items-center gap-2">
+                <i class="bi bi-person-badge text-info"></i> Operator Credentials
+            </div>
+            <span class="font-mono px-2 py-1 rounded" style="font-size: 0.7rem; background: #0a101d; border: 1px solid var(--border-subtle); color: #cbd5e1;">
+                {{ user.security_id|default:"SEC-OP-001" }}
+            </span>
+        </div>
+
+        <div class="zt-profile-glow-divider"></div>
+
+        <div class="row g-0 p-4">
+            <!-- Left Identity Column -->
+            <div class="col-md-5 text-center pe-md-4 d-flex flex-column justify-content-center" style="border-right: 1px dashed rgba(148,163,184,0.18);">
+                <div class="zt-avatar-lg">{{ user.username|slice:":1" }}</div>
+                <h4 class="fw-bold text-white mb-2">{{ user.username }}</h4>
+                <div class="mb-3">
+                    {% if user.role == 'admin' or user.is_superuser %}
+                        <span class="zt-badge-red">ADMIN OPERATOR</span>
+                    {% else %}
+                        <span class="zt-badge-cyan">SOC OPERATOR</span>
+                    {% endif %}
+                </div>
+                <div class="p-2 rounded mx-auto" style="background: rgba(6,10,19,0.7); border: 1px solid var(--border-subtle); max-width: 210px; width: 100%;">
+                    <div class="font-mono" style="font-size: 0.58rem; color: var(--text-muted); letter-spacing: 0.08em;">SYSTEM LEVEL ACCESS:</div>
+                    <div class="font-mono fw-semibold mt-1" style="font-size: 0.74rem; color: var(--neon-cyan);">
+                        {% if user.is_superuser %}ROOT_SUPERUSER{% elif user.role == 'admin' %}ADMIN_PRIVILEGED{% else %}STANDARD_OPERATOR{% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Operator Specifications Column -->
+            <div class="col-md-7 ps-md-4 mt-4 mt-md-0">
+                <div class="font-mono fw-semibold text-white mb-3 d-flex align-items-center gap-2" style="font-size: 0.78rem; letter-spacing: 0.08em;">
+                    <i class="bi bi-cpu text-info"></i> OPERATOR SPECIFICATIONS
+                </div>
+
+                <div class="zt-spec-row">
+                    <span class="zt-spec-label">SECURITY IDENTIFIER</span>
+                    <span class="font-mono text-white">{{ user.security_id|default:"SEC-OP-001" }}</span>
+                </div>
+                <div class="zt-spec-row">
+                    <span class="zt-spec-label">REGISTERED EMAIL</span>
+                    <span class="font-mono text-white">{{ user.email|default:"Not set" }}</span>
+                </div>
+                <div class="zt-spec-row">
+                    <span class="zt-spec-label">USER ROLE</span>
+                    {% if user.role == 'admin' or user.is_superuser %}
+                        <span class="zt-badge-red">ADMIN</span>
+                    {% else %}
+                        <span class="zt-badge-cyan">USER</span>
+                    {% endif %}
+                </div>
+                <div class="zt-spec-row">
+                    <span class="zt-spec-label">ORGANIZATION CODE</span>
+                    <span class="font-mono text-white">{{ user.organization|default:"GLOBAL_SOC" }}</span>
+                </div>
+                <div class="zt-spec-row border-0">
+                    <span class="zt-spec-label">ENROLLED SINCE</span>
+                    <span class="font-mono text-white">{{ user.date_joined|date:"d M Y" }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

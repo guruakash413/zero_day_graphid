@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+
+{% block title %}GNN Embeddings - ZERO//TRACE{% endblock %}
+{% block breadcrumb %}DASHBOARD{% endblock %}
+
+{% block extra_css %}
+<style>
+    .zt-embed-card {
+        background: var(--bg-panel);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 1.35rem 1.45rem;
+        height: 100%;
+    }
+    .zt-inspector-box {
+        background: rgba(6, 10, 19, 0.72);
+        border: 1px solid var(--border-subtle);
+        border-radius: 8px;
+        padding: 1.15rem;
+        min-height: 175px;
+    }
+    .zt-interactive-tag {
+        font-family: var(--font-mono);
+        font-size: 0.64rem;
+        letter-spacing: 0.08em;
+        color: #cbd5e1;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        padding: 0.2rem 0.55rem;
+        border-radius: 4px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Banner -->
+<div class="zt-hero-card">
+    <h3 class="fw-bold text-white mb-1">GNN Latent Space Embeddings</h3>
+    <p class="text-secondary mb-0 small">
+        Inspect GNN representations projected to 2D coordinates to examine network flow separations and cluster thresholds.
+    </p>
+</div>
+
+<div class="row g-3">
+    <!-- Left Column: Embedding Parameters & Latent Vector Inspector -->
+    <div class="col-lg-5">
+        <div class="zt-embed-card">
+            <div class="fw-semibold text-white small mb-3 d-flex align-items-center gap-2">
+                <i class="bi bi-sliders text-info"></i> Embedding Parameters
+            </div>
+
+            <form method="get" id="embeddingFilterForm">
+                <div class="mb-3">
+                    <label class="zt-auth-label">Trained GNN Model</label>
+                    <select name="job" class="zt-input-dark" onchange="document.getElementById('embeddingFilterForm').submit()">
+                        {% for job in jobs %}
+                            <option value="{{ job.id }}" {% if selected_job and job.id == selected_job.id %}selected{% endif %}>
+                                {{ job.job_name }} (F1: {{ job.f1_score }})
+                            </option>
+                        {% empty %}
+                            <option value="">No completed models yet</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-4">
+                    <label class="zt-auth-label">Projection Algorithm</label>
+                    <select name="algo" class="zt-input-dark" onchange="document.getElementById('embeddingFilterForm').submit()">
+                        <option value="tsne" {% if algorithm == 'tsne' %}selected{% endif %}>
+                            t-Distributed Stochastic Neighbor Embedding (t-SNE)
+                        </option>
+                        <option value="pca" {% if algorithm == 'pca' %}selected{% endif %}>
+                            Principal Component Analysis (PCA)
+                        </option>
+                    </select>
+                </div>
+            </form>
+
+            <div class="font-mono small text-white mb-2" style="font-size: 0.72rem; letter-spacing: 0.08em;">
+                <i class="bi bi-search text-info me-1"></i> LATENT VECTOR INSPECTOR
+            </div>
+
+            <div id="vectorInspectorBox" class="zt-inspector-box d-flex flex-column justify-content-center align-items-center text-center">
+                <i class="bi bi-crosshair fs-3 text-secondary mb-2"></i>
+                <div class="small text-secondary">
+                    Click on any coordinate point in the latent space chart to inspect its GNN representation vector slice.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Interactive Latent Cluster Projection Map -->
+    <div class="col-lg-7">
+        <div class="zt-embed-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="fw-semibold text-white small d-flex align-items-center gap-2">
+                    <i class="bi bi-graph-up text-info"></i> Latent Cluster Projection Map
+                </div>
+                <span class="zt-interactive-tag">INTERACTIVE</span>
+            </div>
+
+            <div style="height: 390px;">
+                <canvas id="latentScatterChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const points = {{ points_json|safe }};
+    const axisPrefix = "{{ axis_prefix }}";
+    const inspector = document.getElementById("vectorInspectorBox");
+
+    const nominalPoints = points.filter(p => !p.anomaly);
+    const anomalyPoints = points.filter(p => p.anomaly);
+
+    const ctx = document.getElementById("latentScatterChart").getContext("2d");
+    const scatterChart = new Chart(ctx, {
+        type: "scatter",
+        data: {
+            datasets: [
+                {
+                    label: "Nominal Traffic flows",
+                    data: nominalPoints,
+                    backgroundColor: "#00e5ff",
+                    pointRadius: 4.5,
+                    pointHoverRadius: 7
+                },
+                {
+                    label: "Zero-Day Anomalies",
+                    data: anomalyPoints,
+                    backgroundColor: "#ff2a55",
+                    pointRadius: 5.5,
+                    pointHoverRadius: 8
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            onClick: (event, elements) => {
+                if (!elements.length) return;
+                const dsIdx = elements[0].datasetIndex;
+                const ptIdx = elements[0].index;
+                const pt = scatterChart.data.datasets[dsIdx].data[ptIdx];
+                const badge = pt.anomaly
+                    ? '<span class="zt-badge-red">ZERO-DAY ANOMALY</span>'
+                    : '<span class="zt-badge-cyan">NOMINAL FLOW</span>';
+                const vecChips = (pt.vector || []).map((v, i) =>
+                    `<span class="px-2 py-1 rounded font-mono" style="background:#101827; border:1px solid rgba(148,163,184,0.2); font-size:0.68rem;">z${i+1}: ${v}</span>`
+                ).join("");
+
+                inspector.className = "zt-inspector-box text-start";
+                inspector.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="font-mono text-white fw-semibold small">FLOW NODE #${pt.id || ptIdx + 1}</span>
+                        ${badge}
+                    </div>
+                    <div class="font-mono small text-secondary mb-2">
+                        Coords: <span class="text-white">(${pt.x}, ${pt.y})</span> &nbsp;|&nbsp;
+                        Error Score: <span style="color: ${pt.anomaly ? '#ff2a55' : '#00e5ff'};">${pt.score}</span>
+                    </div>
+                    <div class="font-mono text-secondary mb-1" style="font-size:0.64rem;">EMBEDDING VECTOR SLICE (6-DIM):</div>
+                    <div class="d-flex flex-wrap gap-1">${vecChips}</div>
+                `;
+            },
+            plugins: {
+                legend: {
+                    position: "bottom",
+                    labels: { color: "#cbd5e1", boxWidth: 10, padding: 16 }
+                }
+            },
+            scales: {
+                x: {
+                    title: { display: true, text: `${axisPrefix} Dimension 1`, color: "#94a3b8", font: { family: "Inter", size: 11 } },
+                    ticks: { color: "#64748b", font: { family: "JetBrains Mono", size: 10 } },
+                    grid: { color: "rgba(148, 163, 184, 0.08)" }
+                },
+                y: {
+                    title: { display: true, text: `${axisPrefix} Dimension 2`, color: "#94a3b8", font: { family: "Inter", size: 11 } },
+                    ticks: { color: "#64748b", font: { family: "JetBrains Mono", size: 10 } },
+                    grid: { color: "rgba(148, 163, 184, 0.08)" }
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

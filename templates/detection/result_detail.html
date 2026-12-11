@@ -1,0 +1,316 @@
+{% extends 'base.html' %}
+
+{% block title %}Threat Investigation - ZERO//TRACE{% endblock %}
+{% block breadcrumb %}DETECTION OPERATIONS{% endblock %}
+
+{% block extra_css %}
+<style>
+    .zt-stepper-card {
+        background: var(--bg-panel);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 1.05rem 1.5rem;
+        margin-bottom: 1.35rem;
+    }
+    .zt-stepper {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem;
+        overflow-x: auto;
+    }
+    .zt-step-done {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.35rem;
+        min-width: 80px;
+        font-family: var(--font-mono);
+        font-size: 0.62rem;
+        letter-spacing: 0.08em;
+        color: #e2e8f0;
+    }
+    .zt-step-done-circle {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        border: 1.5px solid var(--neon-green);
+        color: var(--neon-green);
+        background: rgba(0, 230, 118, 0.12);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.78rem;
+    }
+    .zt-btn-emerald {
+        background: var(--neon-green);
+        color: #03150b;
+        border: none;
+        font-family: var(--font-mono);
+        font-size: 0.74rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        padding: 0.58rem 1.15rem;
+        border-radius: 6px;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+    }
+    .zt-btn-emerald:hover { background: #33eb91; color: #020f07; }
+    .zt-verdict-banner-red {
+        border: 1px solid rgba(255, 42, 85, 0.6);
+        background: rgba(255, 42, 85, 0.14);
+        color: var(--neon-red);
+        font-family: var(--font-mono);
+        font-size: 0.74rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        padding: 0.5rem 1rem;
+        border-radius: 6px;
+    }
+    .zt-verdict-banner-green {
+        border: 1px solid rgba(0, 230, 118, 0.6);
+        background: rgba(0, 230, 118, 0.14);
+        color: var(--neon-green);
+        font-family: var(--font-mono);
+        font-size: 0.74rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        padding: 0.5rem 1rem;
+        border-radius: 6px;
+    }
+    .zt-kpi-box {
+        background: var(--bg-panel);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 1.15rem 1.35rem;
+        height: 100%;
+    }
+    .zt-kpi-lbl {
+        font-family: var(--font-mono);
+        font-size: 0.64rem;
+        letter-spacing: 0.09em;
+        color: var(--text-muted);
+        text-transform: uppercase;
+    }
+    .zt-kpi-num {
+        font-family: var(--font-mono);
+        font-size: 1.85rem;
+        font-weight: 800;
+        margin: 0.3rem 0;
+    }
+    #scanTopologyCanvas {
+        width: 100%;
+        height: 360px;
+        background: radial-gradient(circle at center, rgba(0, 229, 255, 0.04) 0%, #070c16 75%);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Completed 7-Step Pipeline Stepper -->
+<div class="zt-stepper-card">
+    <div class="zt-stepper">
+        <div class="zt-step-done"><div class="zt-step-done-circle"><i class="bi bi-check-lg"></i></div><span>TRAFFIC</span></div>
+        <div class="zt-step-done"><div class="zt-step-done-circle"><i class="bi bi-check-lg"></i></div><span>PREPROCESS</span></div>
+        <div class="zt-step-done"><div class="zt-step-done-circle"><i class="bi bi-check-lg"></i></div><span>GRAPH</span></div>
+        <div class="zt-step-done"><div class="zt-step-done-circle"><i class="bi bi-check-lg"></i></div><span>GNN</span></div>
+        <div class="zt-step-done"><div class="zt-step-done-circle"><i class="bi bi-check-lg"></i></div><span>EMBEDDING</span></div>
+        <div class="zt-step-done"><div class="zt-step-done-circle"><i class="bi bi-check-lg"></i></div><span>ANOMALY</span></div>
+        <div class="zt-step-done"><div class="zt-step-done-circle"><i class="bi bi-check-lg"></i></div><span>DETECTION</span></div>
+    </div>
+</div>
+
+<!-- Investigation Header -->
+<div class="mb-3">
+    <a href="{% url 'detection_history' %}" class="text-decoration-none font-mono small" style="color: var(--neon-cyan); font-size: 0.72rem;">
+        &larr; BACK TO DETECTION CENTER
+    </a>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+    <div>
+        <h3 class="fw-bold text-white mb-1">Threat Investigation &amp; Analysis</h3>
+        <div class="font-mono small text-secondary">
+            File: <span class="text-white">{{ scan.filename }}</span> &nbsp;|&nbsp;
+            Analyzed on {{ scan.analyzed_at|date:"d M Y H:i" }}
+        </div>
+    </div>
+
+    {% if scan.overall_verdict == 'MALICIOUS' %}
+        <div class="zt-verdict-banner-red">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i> MALICIOUS TRAFFIC DETECTED
+        </div>
+    {% else %}
+        <div class="zt-verdict-banner-green">
+            <i class="bi bi-shield-check me-1"></i> CLEAN TRAFFIC VERIFIED
+        </div>
+    {% endif %}
+</div>
+
+<div class="mb-4">
+    <a href="{% url 'generate_detection_report' scan.id %}" class="zt-btn-emerald">
+        <i class="bi bi-file-earmark-pdf-fill"></i> EXPORT PDF SECURITY REPORT
+    </a>
+</div>
+
+<!-- 4 Scan KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-xl-3 col-md-6">
+        <div class="zt-kpi-box">
+            <div class="zt-kpi-lbl">Total Graph Chunks</div>
+            <div class="zt-kpi-num text-white">{{ scan.total_chunks }}</div>
+            <div class="small text-secondary">Evaluated subgraphs</div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="zt-kpi-box">
+            <div class="zt-kpi-lbl">Malicious Detected</div>
+            <div class="zt-kpi-num" style="color: var(--neon-red);">{{ scan.malicious_chunks }}</div>
+            <div class="small text-secondary">Anomaly threshold violations</div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="zt-kpi-box">
+            <div class="zt-kpi-lbl">Normal Verdicts</div>
+            <div class="zt-kpi-num" style="color: var(--neon-green);">{{ scan.normal_chunks }}</div>
+            <div class="small text-secondary">Verified nominal subgraphs</div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="zt-kpi-box">
+            <div class="zt-kpi-lbl">Avg Anomaly Score</div>
+            <div class="zt-kpi-num" style="color: var(--neon-cyan);">{{ scan.avg_anomaly_score|floatformat:4 }}</div>
+            <div class="small text-secondary">Mean reconstruction error ratio</div>
+        </div>
+    </div>
+</div>
+
+<!-- Split Interactive Topology Map & Node Intelligence -->
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="zt-card">
+            <div class="d-flex justify-content-between align-items-center px-4 py-3 border-bottom" style="border-color: var(--border-subtle) !important;">
+                <div class="fw-semibold text-white small d-flex align-items-center gap-2">
+                    <i class="bi bi-diagram-3 text-info"></i> Network Graph Intelligence (Topology Map)
+                </div>
+                <span class="font-mono px-2 py-1 rounded" style="font-size: 0.62rem; border: 1px solid rgba(148,163,184,0.35); color: #cbd5e1;">
+                    INTERACTIVE
+                </span>
+            </div>
+            <div id="scanTopologyCanvas"></div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="zt-card h-100 d-flex flex-column">
+            <div class="px-4 py-3 border-bottom" style="border-color: var(--border-subtle) !important;">
+                <div class="fw-semibold text-white small d-flex align-items-center gap-2">
+                    <i class="bi bi-file-earmark-text-fill" style="color: var(--neon-amber);"></i> Node Intelligence
+                </div>
+            </div>
+            <div id="nodeIntelPanel" class="p-4 flex-grow-1 d-flex flex-column justify-content-center align-items-center text-center">
+                <i class="bi bi-cursor-fill fs-3 text-secondary mb-3"></i>
+                <p class="small text-secondary mb-0">
+                    Select a graph node in the topology map to review anomaly scores, connections, and flow metadata.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.2/d3.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const topo = {{ topology_json|safe }};
+    const container = document.getElementById("scanTopologyCanvas");
+    const intelPanel = document.getElementById("nodeIntelPanel");
+
+    if (!topo || !topo.nodes || !topo.nodes.length) {
+        container.innerHTML = '<div class="d-flex h-100 align-items-center justify-content-center text-secondary font-mono small">No topology nodes available for this scan.</div>';
+        return;
+    }
+
+    const width = container.clientWidth || 700;
+    const height = container.clientHeight || 360;
+    const nodes = topo.nodes.map(n => ({ ...n }));
+    const links = (topo.edges || []).map(([u, v]) => ({
+        source: u,
+        target: v,
+        anomalous: nodes[u]?.status === "malicious" || nodes[v]?.status === "malicious"
+    }));
+
+    const svg = d3.select(container).append("svg")
+        .attr("width", width)
+        .attr("height", height);
+
+    const link = svg.append("g")
+        .selectAll("line")
+        .data(links)
+        .enter().append("line")
+        .attr("stroke", d => d.anomalous ? "rgba(255, 42, 85, 0.55)" : "rgba(0, 229, 255, 0.28)")
+        .attr("stroke-width", d => d.anomalous ? 1.6 : 1.1);
+
+    const node = svg.append("g")
+        .selectAll("circle")
+        .data(nodes)
+        .enter().append("circle")
+        .attr("r", d => d.status === "malicious" ? 8 : 6.5)
+        .attr("fill", d => d.status === "malicious" ? "#ff2a55" : "#00e5ff")
+        .attr("stroke", "#070c16")
+        .attr("stroke-width", 2)
+        .style("cursor", "pointer")
+        .on("click", (_, d) => {
+            node.attr("stroke", "#070c16").attr("stroke-width", 2);
+            d3.select(event.currentTarget).attr("stroke", "#ffffff").attr("stroke-width", 2.5);
+
+            const isMal = d.status === "malicious";
+            intelPanel.className = "p-4 flex-grow-1 text-start";
+            intelPanel.innerHTML = `
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="font-mono fw-bold text-white">${d.label}</span>
+                    <span class="${isMal ? 'zt-badge-red' : 'zt-badge-cyan'}">${d.status.toUpperCase()}</span>
+                </div>
+                <div class="zt-spec-row">
+                    <span class="zt-spec-label">ANOMALY SCORE</span>
+                    <span class="font-mono fw-bold" style="color:${isMal ? '#ff2a55' : '#00e5ff'};">${d.anomaly_score}</span>
+                </div>
+                <div class="zt-spec-row">
+                    <span class="zt-spec-label">PEAK FLOW ERROR</span>
+                    <span class="font-mono text-white">${d.peak_score}</span>
+                </div>
+                <div class="zt-spec-row">
+                    <span class="zt-spec-label">EVALUATED FLOWS</span>
+                    <span class="font-mono text-white">${d.flows}</span>
+                </div>
+                <div class="zt-spec-row">
+                    <span class="zt-spec-label">GRAPH CONNECTIONS</span>
+                    <span class="font-mono text-white">${d.connections} edges</span>
+                </div>
+                <div class="zt-spec-row border-0">
+                    <span class="zt-spec-label">VIOLATION RATIO</span>
+                    <span class="font-mono text-white">${d.violation_pct}%</span>
+                </div>
+            `;
+        });
+
+    const simulation = d3.forceSimulation(nodes)
+        .force("link", d3.forceLink(links).id(d => d.id).distance(68))
+        .force("charge", d3.forceManyBody().strength(-190))
+        .force("center", d3.forceCenter(width / 2, height / 2))
+        .on("tick", () => {
+            link
+                .attr("x1", d => d.source.x)
+                .attr("y1", d => d.source.y)
+                .attr("x2", d => d.target.x)
+                .attr("y2", d => d.target.y);
+            node
+                .attr("cx", d => d.x)
+                .attr("cy", d => d.y);
+        });
+});
+</script>
+{% endblock %}

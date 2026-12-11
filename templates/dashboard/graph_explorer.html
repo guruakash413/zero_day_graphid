@@ -1,0 +1,331 @@
+{% extends 'base.html' %}
+
+{% block title %}Graph Explorer - ZERO//TRACE{% endblock %}
+{% block breadcrumb %}DASHBOARD{% endblock %}
+
+{% block extra_css %}
+<style>
+    .zt-topo-card {
+        background: var(--bg-panel);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 1.25rem 1.45rem;
+    }
+    .zt-topo-label {
+        font-family: var(--font-mono);
+        font-size: 0.66rem;
+        letter-spacing: 0.09em;
+        color: var(--text-muted);
+        text-transform: uppercase;
+    }
+    .zt-topo-val {
+        font-family: var(--font-mono);
+        font-size: 1.9rem;
+        font-weight: 800;
+        margin: 0.35rem 0 0.25rem;
+    }
+    .zt-controls-card {
+        background: var(--bg-panel);
+        border: 1px solid rgba(0, 229, 255, 0.38);
+        border-top: 2px solid var(--neon-cyan);
+        border-radius: 10px;
+        padding: 1.25rem 1.35rem;
+        height: 100%;
+    }
+    .zt-viewer-card {
+        background: var(--bg-panel);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        overflow: hidden;
+        height: 100%;
+    }
+    #topologyCanvas {
+        width: 100%;
+        height: 430px;
+        background: radial-gradient(circle at center, rgba(0, 229, 255, 0.04) 0%, #070c16 75%);
+        position: relative;
+    }
+    .zt-graph-tooltip {
+        position: absolute;
+        pointer-events: none;
+        background: rgba(9, 14, 26, 0.94);
+        border: 1px solid rgba(0, 229, 255, 0.45);
+        border-radius: 6px;
+        padding: 0.45rem 0.65rem;
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        color: #e2e8f0;
+        display: none;
+        z-index: 20;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Banner -->
+<div class="zt-hero-card">
+    <h3 class="fw-bold text-white mb-1 d-flex align-items-center gap-2">
+        <i class="bi bi-diagram-3-fill text-info"></i> Graph Intelligence Explorer
+    </h3>
+    <p class="text-secondary mb-0 small">
+        Scientific research panel for visualizing network flow relationships, subgraphs, and topological characteristics.
+    </p>
+</div>
+
+<!-- 5 Topological KPI Cards -->
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <div class="zt-topo-card">
+            <div class="zt-topo-label">Graph Density</div>
+            <div class="zt-topo-val" style="color: var(--neon-cyan);">{{ graph_data.density|floatformat:4 }}</div>
+            <div class="small text-secondary">Edge ratio</div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="zt-topo-card">
+            <div class="zt-topo-label">Avg Clustering Coeff</div>
+            <div class="zt-topo-val" style="color: var(--neon-green);">{{ graph_data.avg_clustering|floatformat:3 }}</div>
+            <div class="small text-secondary">Local tightness</div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="zt-topo-card">
+            <div class="zt-topo-label">Shortest Path Mean</div>
+            <div class="zt-topo-val text-white">{{ graph_data.shortest_path_mean|floatformat:2 }}</div>
+            <div class="small text-secondary">Hop average</div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="zt-topo-card">
+            <div class="zt-topo-label">Total Nodes</div>
+            <div class="zt-topo-val text-white">{{ graph_data.total_nodes }}</div>
+            <div class="small text-secondary">Active flow endpoints</div>
+        </div>
+    </div>
+    <div class="col-12">
+        <div class="zt-topo-card">
+            <div class="zt-topo-label">Total Edges</div>
+            <div class="zt-topo-val text-white">{{ graph_data.total_edges }}</div>
+            <div class="small text-secondary">Flow feature linkages</div>
+        </div>
+    </div>
+</div>
+
+<!-- Visualization Controls & Interactive Topology Viewer -->
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="zt-controls-card">
+            <div class="fw-semibold text-white small mb-3 d-flex align-items-center gap-2">
+                <i class="bi bi-sliders text-info"></i> Visualization Controls
+            </div>
+
+            <form method="get" id="datasetSelectForm" class="mb-3">
+                <label class="zt-auth-label">Traffic Profile Dataset</label>
+                <select name="dataset" class="zt-input-dark" onchange="document.getElementById('datasetSelectForm').submit()">
+                    {% for ds in datasets %}
+                        <option value="{{ ds.id }}" {% if selected_ds and ds.id == selected_ds.id %}selected{% endif %}>
+                            {{ ds.name }} ({{ ds.dataset_type }})
+                        </option>
+                    {% empty %}
+                        <option value="">No datasets uploaded</option>
+                    {% endfor %}
+                </select>
+            </form>
+
+            <div class="mb-3">
+                <label class="zt-auth-label">Topology Layout Scheme</label>
+                <select id="layoutSchemeSelect" class="zt-input-dark">
+                    <option value="force" selected>Distributed Force-Directed</option>
+                    <option value="circular">Circular Ring Topology</option>
+                    <option value="radial">Radial Anomaly Cluster</option>
+                </select>
+            </div>
+
+            <div class="mb-4">
+                <label class="zt-auth-label d-flex justify-content-between">
+                    <span>Node Spacing Force</span>
+                    <span id="forceValLabel" style="color: var(--neon-cyan);">180</span>
+                </label>
+                <input type="range" id="nodeForceSlider" class="form-range" min="60" max="360" value="180">
+            </div>
+
+            <div class="p-3 rounded" style="background: rgba(6, 10, 19, 0.7); border: 1px solid var(--border-subtle);">
+                <div class="small fw-semibold mb-1" style="color: var(--neon-cyan);">
+                    <i class="bi bi-info-circle me-1"></i> Graph Insights
+                </div>
+                <p class="small text-secondary mb-0" style="line-height: 1.5; font-size: 0.76rem;">
+                    The similarity network graph is computed by pairing flow records with k-NN distances.
+                    Muted cyan edges are nominal interactions, whereas red lines highlight severe anomaly clustering vectors.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="zt-viewer-card">
+            <div class="d-flex justify-content-between align-items-center px-4 py-3 border-bottom" style="border-color: var(--border-subtle) !important;">
+                <div class="fw-semibold text-white small d-flex align-items-center gap-2">
+                    <i class="bi bi-diagram-3 text-info"></i> Topology Viewer
+                </div>
+                <button type="button" id="resetLayoutBtn" class="zt-btn-outline-cyan py-1 px-3">
+                    <i class="bi bi-arrow-counterclockwise"></i> RESET LAYOUT
+                </button>
+            </div>
+            <div id="topologyCanvas">
+                <div id="graphTooltip" class="zt-graph-tooltip"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.2/d3.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const raw = {{ graph_json|safe }};
+    const container = document.getElementById("topologyCanvas");
+    const tooltip = document.getElementById("graphTooltip");
+
+    if (!raw || !raw.total_nodes) {
+        container.innerHTML = '<div class="d-flex h-100 align-items-center justify-content-center text-secondary font-mono small">Upload a dataset first to render the k-NN topology graph.</div>';
+        return;
+    }
+
+    const width = container.clientWidth || 720;
+    const height = container.clientHeight || 430;
+
+    const nodes = Array.from({ length: raw.total_nodes }, (_, i) => ({
+        id: i,
+        degree: (raw.node_degrees && raw.node_degrees[i]) || 0,
+        clustering: (raw.node_clustering && raw.node_clustering[i]) || 0,
+        score: (raw.node_scores && raw.node_scores[i]) || 0,
+        status: (raw.node_statuses && raw.node_statuses[i]) || "normal"
+    }));
+
+    const links = (raw.edges || []).map(([u, v]) => ({
+        source: u,
+        target: v,
+        anomalous: nodes[u]?.status === "malicious" || nodes[v]?.status === "malicious"
+    }));
+
+    const colorMap = {
+        normal: "#00e5ff",
+        suspicious: "#ffd600",
+        malicious: "#ff2a55"
+    };
+
+    const svg = d3.select(container).append("svg")
+        .attr("width", width)
+        .attr("height", height);
+
+    const g = svg.append("g");
+
+    svg.call(d3.zoom().scaleExtent([0.4, 3]).on("zoom", (event) => {
+        g.attr("transform", event.transform);
+    }));
+
+    const link = g.append("g")
+        .selectAll("line")
+        .data(links)
+        .enter().append("line")
+        .attr("stroke", d => d.anomalous ? "rgba(255, 42, 85, 0.55)" : "rgba(0, 229, 255, 0.22)")
+        .attr("stroke-width", d => d.anomalous ? 1.5 : 1);
+
+    const node = g.append("g")
+        .selectAll("circle")
+        .data(nodes)
+        .enter().append("circle")
+        .attr("r", d => d.status === "malicious" ? 7 : 5.5)
+        .attr("fill", d => colorMap[d.status] || "#00e5ff")
+        .attr("stroke", "#070c16")
+        .attr("stroke-width", 1.5)
+        .style("cursor", "grab")
+        .on("mouseover", (event, d) => {
+            tooltip.style.display = "block";
+            tooltip.innerHTML = `
+                <div style="color:${colorMap[d.status]}; font-weight:700;">NODE #${d.id + 1} (${d.status.toUpperCase()})</div>
+                <div>Degree: ${d.degree} | Clust: ${d.clustering}</div>
+                <div>Anomaly Score: ${d.score}</div>
+            `;
+        })
+        .on("mousemove", (event) => {
+            const rect = container.getBoundingClientRect();
+            tooltip.style.left = (event.clientX - rect.left + 12) + "px";
+            tooltip.style.top = (event.clientY - rect.top - 10) + "px";
+        })
+        .on("mouseout", () => { tooltip.style.display = "none"; });
+
+    const simulation = d3.forceSimulation(nodes)
+        .force("link", d3.forceLink(links).id(d => d.id).distance(70))
+        .force("charge", d3.forceManyBody().strength(-180))
+        .force("center", d3.forceCenter(width / 2, height / 2))
+        .on("tick", () => {
+            link
+                .attr("x1", d => d.source.x)
+                .attr("y1", d => d.source.y)
+                .attr("x2", d => d.target.x)
+                .attr("y2", d => d.target.y);
+            node
+                .attr("cx", d => d.x)
+                .attr("cy", d => d.y);
+        });
+
+    node.call(d3.drag()
+        .on("start", (event, d) => {
+            if (!event.active) simulation.alphaTarget(0.3).restart();
+            d.fx = d.x; d.fy = d.y;
+        })
+        .on("drag", (event, d) => { d.fx = event.x; d.fy = event.y; })
+        .on("end", (event, d) => {
+            if (!event.active) simulation.alphaTarget(0);
+            d.fx = null; d.fy = null;
+        })
+    );
+
+    // Node Spacing Force Slider
+    const slider = document.getElementById("nodeForceSlider");
+    const forceLabel = document.getElementById("forceValLabel");
+    slider.addEventListener("input", () => {
+        const val = Number(slider.value);
+        forceLabel.textContent = val;
+        simulation.force("charge", d3.forceManyBody().strength(-val));
+        simulation.alpha(0.6).restart();
+    });
+
+    // Layout Scheme Switcher
+    const schemeSelect = document.getElementById("layoutSchemeSelect");
+    const applyLayout = () => {
+        const scheme = schemeSelect.value;
+        nodes.forEach((n, idx) => {
+            if (scheme === "circular") {
+                const angle = (2 * Math.PI * idx) / nodes.length;
+                const radius = Math.min(width, height) * 0.35;
+                n.fx = width / 2 + radius * Math.cos(angle);
+                n.fy = height / 2 + radius * Math.sin(angle);
+            } else if (scheme === "radial") {
+                const angle = (2 * Math.PI * idx) / nodes.length;
+                const radius = n.status === "malicious" ? 155 : (n.status === "suspicious" ? 105 : 55);
+                n.fx = width / 2 + radius * Math.cos(angle);
+                n.fy = height / 2 + radius * Math.sin(angle);
+            } else {
+                n.fx = null;
+                n.fy = null;
+            }
+        });
+        simulation.alpha(0.8).restart();
+    };
+    schemeSelect.addEventListener("change", applyLayout);
+
+    // Reset Layout Button
+    document.getElementById("resetLayoutBtn").addEventListener("click", () => {
+        schemeSelect.value = "force";
+        slider.value = 180;
+        forceLabel.textContent = "180";
+        nodes.forEach(n => { n.fx = null; n.fy = null; });
+        simulation.force("charge", d3.forceManyBody().strength(-180));
+        simulation.alpha(1).restart();
+    });
+});
+</script>
+{% endblock %}

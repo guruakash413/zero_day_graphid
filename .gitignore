@@ -1,0 +1,10 @@
+﻿zdenv/
+venv/
+.venv/
+.env
+__pycache__/
+*.py[cod]
+media/
+*.sqlite3
+*.log
+.vscode/

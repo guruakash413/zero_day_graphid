@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block title %}SOC Overview | ZERO//TRACE{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">ZERO//TRACE Command Center</h2>
+        <p class="text-secondary mb-0">Graph-Based Zero-Day Malicious Traffic Detection Platform</p>
+    </div>
+    <span class="badge bg-success-subtle text-success border border-success px-3 py-2">
+        <i class="bi bi-circle-fill me-1 small"></i> SYSTEM ONLINE
+    </span>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="soc-card p-3">
+            <div class="text-secondary small text-uppercase">Database Status</div>
+            <div class="fs-5 fw-semibold text-info mt-1">{{ db_engine }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="soc-card p-3">
+            <div class="text-secondary small text-uppercase">Registered Operators</div>
+            <div class="fs-5 fw-semibold text-white mt-1">{{ operator_count }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="soc-card p-3">
+            <div class="text-secondary small text-uppercase">Active Modules</div>
+            <div class="fs-5 fw-semibold text-white mt-1">6 Modular Apps Ready</div>
+        </div>
+    </div>
+</div>
+
+<div class="soc-card p-4">
+    <h5 class="fw-semibold mb-3">Module Integration Status</h5>
+    <div class="row g-3 small">
+        <div class="col-md-4"><span class="text-info fw-semibold">accounts</span> — CustomUser RBAC migrated</div>
+        <div class="col-md-4"><span class="text-info fw-semibold">dashboard</span> — Core SOC shell active</div>
+        <div class="col-md-4"><span class="text-secondary fw-semibold">datasets</span> — Ready for ingestion views</div>
+        <div class="col-md-4"><span class="text-secondary fw-semibold">training</span> — Ready for graph ML pipeline</div>
+        <div class="col-md-4"><span class="text-secondary fw-semibold">detection</span> — Ready for anomaly scoring</div>
+        <div class="col-md-4"><span class="text-secondary fw-semibold">reports</span> — Ready for ReportLab PDF export</div>
+    </div>
+</div>
+{% endblock %}

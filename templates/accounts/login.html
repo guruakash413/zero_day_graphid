@@ -1,0 +1,52 @@
+{% extends 'accounts/auth_base.html' %}
+
+{% block title %}Login - ZERO//TRACE{% endblock %}
+
+{% block auth_card %}
+<div class="zt-sentinel-card">
+    <div class="zt-sentinel-corner-tl"></div>
+    <div class="zt-sentinel-corner-br"></div>
+
+    <h4 class="fw-bold text-white mb-1" style="letter-spacing: 0.05em;">SENTINEL | SOC LOGON</h4>
+    <p class="font-mono mb-4" style="font-size: 0.68rem; color: #64748b; letter-spacing: 0.1em;">
+        THREAT INTELLIGENCE PLATFORM v4.8
+    </p>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-danger py-2 small font-mono">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="mb-3">
+            <label class="zt-auth-label" for="loginUsernameInput">Username</label>
+            <div class="position-relative">
+                <i class="bi bi-person position-absolute top-50 start-0 translate-middle-y ms-3 text-secondary"></i>
+                <input type="text" name="username" id="loginUsernameInput" class="zt-input-light" placeholder="admin" required autofocus>
+            </div>
+        </div>
+
+        <div class="mb-4">
+            <label class="zt-auth-label" for="loginPasswordInput">Password</label>
+            <div class="position-relative">
+                <i class="bi bi-shield-lock position-absolute top-50 start-0 translate-middle-y ms-3 text-secondary"></i>
+                <input type="password" name="password" id="loginPasswordInput" class="zt-input-light" placeholder="••••••••" required>
+                <button type="button" id="togglePasswordBtn" class="btn btn-link position-absolute top-50 end-0 translate-middle-y me-1 text-secondary p-1" tabindex="-1">
+                    <i class="bi bi-eye"></i>
+                </button>
+            </div>
+        </div>
+
+        <button type="submit" class="zt-btn-gradient">
+            ACCESS SYSTEM &nbsp;&rarr;
+        </button>
+    </form>
+</div>
+
+<div class="text-center mt-3 small text-secondary">
+    No operator account?
+    <a href="{% url 'register' %}" class="text-decoration-none fw-semibold" style="color: var(--neon-cyan);">Register here</a>
+</div>
+{% endblock %}

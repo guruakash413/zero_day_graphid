@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+
+{% block title %}My Analyses - ZERO//TRACE{% endblock %}
+{% block breadcrumb %}DETECTION OPERATIONS{% endblock %}
+
+{% block extra_css %}
+<style>
+    .zt-table { width: 100%; border-collapse: collapse; }
+    .zt-table th {
+        font-family: var(--font-mono);
+        font-size: 0.66rem;
+        letter-spacing: 0.09em;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        padding: 0.9rem 1.25rem;
+        border-bottom: 1px solid var(--border-subtle);
+    }
+    .zt-table td {
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+        vertical-align: middle;
+        font-size: 0.85rem;
+    }
+    .zt-badge-green {
+        display: inline-block;
+        border: 1px solid rgba(0, 230, 118, 0.55);
+        background: rgba(0, 230, 118, 0.12);
+        color: var(--neon-green);
+        font-family: var(--font-mono);
+        font-size: 0.66rem;
+        padding: 0.2rem 0.6rem;
+        border-radius: 4px;
+        letter-spacing: 0.06em;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="zt-hero-card d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+        <h3 class="fw-bold text-white mb-1 d-flex align-items-center gap-2">
+            <i class="bi bi-clock-history text-info"></i> Threat Detection Log
+        </h3>
+        <p class="text-secondary mb-0 small">
+            Review historically analyzed traffic files, audit reports, and model-level classifications.
+        </p>
+    </div>
+    <a href="{% url 'detection_upload' %}" class="zt-btn-cyan">
+        <i class="bi bi-plus-lg"></i> RUN NEW SCAN
+    </a>
+</div>
+
+<div class="zt-card">
+    <div class="p-3 px-4 border-bottom" style="border-color: var(--border-subtle) !important;">
+        <div class="fw-semibold text-white small d-flex align-items-center gap-2">
+            <i class="bi bi-list-check text-info"></i> Traffic Analysis Ledger
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="zt-table">
+            <thead>
+                <tr>
+                    <th>Traffic Flow File</th>
+                    <th>GNN Model Used</th>
+                    <th>Overall Detection Verdict</th>
+                    <th>Anomaly/Total Chunks</th>
+                    <th>Analysis Timestamp</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for scan in scans %}
+                <tr>
+                    <td class="font-mono text-white fw-semibold">{{ scan.filename }}</td>
+                    <td class="font-mono text-secondary">{{ scan.model_used.job_name|default:"—" }}</td>
+                    <td>
+                        {% if scan.overall_verdict == 'MALICIOUS' %}
+                            <span class="zt-badge-red">MALICIOUS</span>
+                        {% else %}
+                            <span class="zt-badge-green">NORMAL</span>
+                        {% endif %}
+                    </td>
+                    <td class="font-mono text-white">{{ scan.malicious_chunks }} / {{ scan.total_chunks }}</td>
+                    <td class="font-mono text-secondary">{{ scan.analyzed_at|date:"d M Y H:i" }}</td>
+                    <td class="text-end">
+                        <a href="{% url 'detection_result' scan.id %}" class="zt-btn-outline-cyan py-1 px-3">
+                            <i class="bi bi-eye"></i> VIEW DETAILS
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center py-5 text-secondary font-mono small">
+                        No traffic scans logged yet. Click <strong>+ RUN NEW SCAN</strong> to analyze a flow CSV.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

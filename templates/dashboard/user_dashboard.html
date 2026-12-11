@@ -1,0 +1,217 @@
+{% extends 'base.html' %}
+
+{% block title %}My Dashboard - ZERO//TRACE{% endblock %}
+{% block breadcrumb %}DASHBOARD{% endblock %}
+
+{% block extra_css %}
+<style>
+    .zt-portal-pill {
+        display: inline-block;
+        font-family: var(--font-mono);
+        font-size: 0.64rem;
+        letter-spacing: 0.1em;
+        color: #cbd5e1;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        padding: 0.2rem 0.55rem;
+        border-radius: 4px;
+        margin-bottom: 0.75rem;
+    }
+    .zt-radar-col {
+        border-left: 1px dashed rgba(148, 163, 184, 0.22);
+    }
+    .zt-kpi-card {
+        background: var(--bg-panel);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 1.25rem 1.4rem;
+        height: 100%;
+    }
+    .zt-kpi-label {
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        letter-spacing: 0.09em;
+        color: var(--text-muted);
+        text-transform: uppercase;
+    }
+    .zt-kpi-value {
+        font-size: 2rem;
+        font-weight: 800;
+        margin: 0.35rem 0 0.45rem;
+        line-height: 1.15;
+    }
+    .zt-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    .zt-table th {
+        font-family: var(--font-mono);
+        font-size: 0.66rem;
+        letter-spacing: 0.09em;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        padding: 0.85rem 1.25rem;
+        border-bottom: 1px solid var(--border-subtle);
+        font-weight: 600;
+    }
+    .zt-table td {
+        padding: 0.95rem 1.25rem;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+        vertical-align: middle;
+        font-size: 0.85rem;
+    }
+    .zt-badge-green {
+        display: inline-block;
+        border: 1px solid rgba(0, 230, 118, 0.55);
+        background: rgba(0, 230, 118, 0.12);
+        color: var(--neon-green);
+        font-family: var(--font-mono);
+        font-size: 0.66rem;
+        padding: 0.22rem 0.6rem;
+        border-radius: 4px;
+        letter-spacing: 0.06em;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Split Operator Hero with Threat Radar -->
+<div class="zt-hero-card">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <div class="zt-portal-pill">OPERATOR PORTAL</div>
+            <h3 class="fw-bold text-white mb-2" style="letter-spacing: 0.04em;">
+                ZERO-DAY TRAFFIC ANALYTICS
+            </h3>
+            <p class="text-secondary small mb-4" style="max-width: 620px;">
+                Deploy self-supervised Graph Neural Networks to extract structural and statistical flows,
+                detecting zero-day anomalies and unknown attack patterns.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="/detection/upload/" class="zt-btn-cyan">
+                    <i class="bi bi-cloud-arrow-up-fill"></i> UPLOAD NEW TRAFFIC
+                </a>
+                <a href="/detection/history/" class="zt-btn-outline-cyan">
+                    <i class="bi bi-clock-history"></i> VIEW SCAN HISTORY
+                </a>
+            </div>
+        </div>
+
+        <div class="col-lg-4 text-center zt-radar-col">
+            <svg width="136" height="122" viewBox="0 0 140 126" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <radialGradient id="amberGlow" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#ffd600" stop-opacity="0.95"/>
+                        <stop offset="55%" stop-color="#ffd600" stop-opacity="0.28"/>
+                        <stop offset="100%" stop-color="#ffd600" stop-opacity="0"/>
+                    </radialGradient>
+                </defs>
+                <!-- Radar Axes -->
+                <line x1="70" y1="22" x2="70" y2="104" stroke="rgba(0,229,255,0.3)" stroke-width="1"/>
+                <line x1="28" y1="63" x2="112" y2="63" stroke="rgba(0,229,255,0.3)" stroke-width="1"/>
+                <circle cx="70" cy="63" r="34" stroke="rgba(0,229,255,0.16)" stroke-dasharray="3 3"/>
+                <!-- Outer Nodes -->
+                <circle cx="70" cy="22" r="4" fill="#00e5ff"/>
+                <circle cx="70" cy="104" r="4" fill="#00e5ff"/>
+                <circle cx="28" cy="63" r="4" fill="#00e5ff"/>
+                <circle cx="112" cy="63" r="4" fill="#00e5ff"/>
+                <!-- Node Labels -->
+                <text x="70" y="13" text-anchor="middle" fill="#64748b" font-family="JetBrains Mono" font-size="7">N01</text>
+                <text x="15" y="66" text-anchor="middle" fill="#64748b" font-family="JetBrains Mono" font-size="7">D07</text>
+                <text x="125" y="66" text-anchor="middle" fill="#64748b" font-family="JetBrains Mono" font-size="7">F04</text>
+                <text x="70" y="118" text-anchor="middle" fill="#64748b" font-family="JetBrains Mono" font-size="7">TFC</text>
+                <!-- Core Glowing Orb -->
+                <circle cx="70" cy="63" r="24" fill="url(#amberGlow)"/>
+                <circle cx="70" cy="63" r="11" fill="#ffd600"/>
+            </svg>
+            <div class="font-mono mt-1" style="font-size: 0.7rem; color: var(--text-muted); letter-spacing: 0.08em;">
+                THREAT LEVEL: <strong style="color: var(--neon-amber);">{{ threat_level }}</strong>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 3 Operator KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="zt-kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div class="zt-kpi-label">My Traffic Scans</div>
+                <i class="bi bi-graph-up text-info opacity-50"></i>
+            </div>
+            <div class="zt-kpi-value text-white">{{ my_scans }}</div>
+            <div class="small text-secondary">Total PCAP/Flow datasets submitted</div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="zt-kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div class="zt-kpi-label">Malicious Verdicts</div>
+                <i class="bi bi-shield-exclamation opacity-50" style="color: var(--neon-red);"></i>
+            </div>
+            <div class="zt-kpi-value" style="color: var(--neon-red);">{{ malicious_verdicts }}</div>
+            <div class="small text-secondary">Zero-day attack patterns blocked</div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="zt-kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div class="zt-kpi-label">Clean Datasets</div>
+                <i class="bi bi-check2-circle opacity-50" style="color: var(--neon-green);"></i>
+            </div>
+            <div class="zt-kpi-value" style="color: var(--neon-green);">{{ clean_datasets }}</div>
+            <div class="small text-secondary">Nominal traffic flows verified</div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Network Traffic Investigations Table -->
+<div class="zt-card">
+    <div class="p-3 px-4 border-bottom" style="border-color: var(--border-subtle) !important;">
+        <div class="fw-semibold text-white small d-flex align-items-center gap-2">
+            <i class="bi bi-activity text-info"></i> Recent Network Traffic Investigations
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="zt-table">
+            <thead>
+                <tr>
+                    <th>Traffic Dataset File</th>
+                    <th>Overall Verdict</th>
+                    <th>Anomaly Chunks</th>
+                    <th>Analysis Date</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for scan in recent_scans %}
+                <tr>
+                    <td class="font-mono text-white fw-semibold">{{ scan.filename }}</td>
+                    <td>
+                        {% if scan.is_malicious %}
+                            <span class="zt-badge-red">{{ scan.verdict }}</span>
+                        {% else %}
+                            <span class="zt-badge-green">{{ scan.verdict }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="font-mono text-white">{{ scan.chunks }}</td>
+                    <td class="font-mono text-secondary">{{ scan.date }}</td>
+                    <td class="text-end">
+                        <a href="/detection/result/{{ scan.id }}/" class="zt-btn-outline-cyan py-1 px-3">
+                            <i class="bi bi-eye"></i> VIEW DETAILS
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="text-center text-secondary py-4 font-mono small">
+                        No traffic investigations recorded yet. Upload a CSV to run your first scan.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

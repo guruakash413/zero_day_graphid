@@ -1,0 +1,242 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Dashboard - ZERO//TRACE{% endblock %}
+{% block breadcrumb %}DASHBOARD{% endblock %}
+
+{% block extra_css %}
+<style>
+    .zt-kpi-card {
+        background: var(--bg-panel);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 1.25rem 1.35rem;
+        position: relative;
+        overflow: hidden;
+        height: 100%;
+    }
+    .zt-kpi-label {
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        letter-spacing: 0.09em;
+        color: var(--text-muted);
+        text-transform: uppercase;
+    }
+    .zt-kpi-value {
+        font-size: 2rem;
+        font-weight: 800;
+        color: #ffffff;
+        line-height: 1.15;
+        margin: 0.4rem 0 0.5rem;
+    }
+    .zt-kpi-sub {
+        font-size: 0.74rem;
+        color: var(--text-muted);
+    }
+    .zt-kpi-icon {
+        position: absolute;
+        top: 1.1rem;
+        right: 1.1rem;
+        font-size: 1.65rem;
+        opacity: 0.28;
+    }
+    .zt-chart-card {
+        background: var(--bg-panel);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 1.35rem 1.5rem;
+        height: 100%;
+    }
+    .zt-chart-title {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 1.1rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Banner -->
+<div class="zt-hero-card d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+        <h3 class="fw-bold text-white mb-1" style="letter-spacing: 0.04em;">
+            ZERO-DAY THREAT INTELLIGENCE CENTER
+        </h3>
+        <p class="text-secondary mb-0 small">
+            Self-supervised graph learning framework for intelligent and adaptive zero-day malicious traffic detection.
+        </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="/datasets/" class="zt-btn-cyan">
+            <i class="bi bi-database-gear"></i> CONFIGURE DATASETS
+        </a>
+        <a href="/training/" class="zt-btn-outline-cyan">
+            <i class="bi bi-cpu"></i> MODEL TRAINING LAB
+        </a>
+    </div>
+</div>
+
+<!-- 4 KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-xl-3 col-md-6">
+        <div class="zt-kpi-card">
+            <i class="bi bi-diagram-2 zt-kpi-icon text-info"></i>
+            <div class="zt-kpi-label">Active Datasets</div>
+            <div class="zt-kpi-value">{{ active_datasets }}</div>
+            <div class="zt-kpi-sub">
+                <span style="color: var(--neon-green);" class="fw-semibold">Flow Files</span> in repository
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6">
+        <div class="zt-kpi-card">
+            <i class="bi bi-bounding-box-circles zt-kpi-icon" style="color: var(--neon-purple);"></i>
+            <div class="zt-kpi-label">Training Jobs</div>
+            <div class="zt-kpi-value">{{ training_jobs }}</div>
+            <div class="zt-kpi-sub">Representation vectors</div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6">
+        <div class="zt-kpi-card">
+            <i class="bi bi-share zt-kpi-icon text-info"></i>
+            <div class="zt-kpi-label">Completed Models</div>
+            <div class="zt-kpi-value">{{ completed_models }}</div>
+            <div class="zt-kpi-sub">
+                <span style="color: var(--neon-green);" class="fw-semibold">{{ peak_accuracy }}</span> peak accuracy
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6">
+        <div class="zt-kpi-card">
+            <i class="bi bi-diagram-3 zt-kpi-icon" style="color: var(--neon-red);"></i>
+            <div class="zt-kpi-label">Traffic Scans</div>
+            <div class="zt-kpi-value">{{ traffic_scans }}</div>
+            <div class="zt-kpi-sub">Flow networks preprocessed</div>
+        </div>
+    </div>
+</div>
+
+<!-- Analytics Charts Row -->
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="zt-chart-card">
+            <div class="zt-chart-title">
+                <i class="bi bi-bar-chart-fill text-info"></i>
+                Model Performance Across Training Jobs
+            </div>
+            <div style="height: 290px;">
+                <canvas id="modelPerformanceChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="zt-chart-card">
+            <div class="zt-chart-title">
+                <i class="bi bi-pie-chart-fill" style="color: var(--neon-red);"></i>
+                Detection Verdict Distribution
+            </div>
+            <div style="height: 290px;" class="d-flex align-items-center justify-content-center">
+                <canvas id="verdictDonutChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    // 1. Grouped Bar Chart: Accuracy vs F1-Score
+    const perfCtx = document.getElementById("modelPerformanceChart").getContext("2d");
+    new Chart(perfCtx, {
+        type: "bar",
+        data: {
+            labels: {{ chart_labels|safe }},
+            datasets: [
+                {
+                    label: "Accuracy",
+                    data: {{ chart_accuracy|safe }},
+                    backgroundColor: "#00e5ff",
+                    borderRadius: 4,
+                    barPercentage: 0.78,
+                    categoryPercentage: 0.72
+                },
+                {
+                    label: "F1-Score",
+                    data: {{ chart_f1|safe }},
+                    backgroundColor: "#8b5cf6",
+                    borderRadius: 4,
+                    barPercentage: 0.78,
+                    categoryPercentage: 0.72
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: "top",
+                    labels: {
+                        color: "#cbd5e1",
+                        boxWidth: 10,
+                        font: { family: "Inter", size: 12 }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    min: 0,
+                    max: 1.0,
+                    ticks: { stepSize: 0.1, color: "#64748b", font: { family: "JetBrains Mono", size: 10 } },
+                    grid: { color: "rgba(148, 163, 184, 0.08)" }
+                },
+                x: {
+                    ticks: { color: "#94a3b8", font: { family: "Inter", size: 11 } },
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+
+    // 2. Donut Chart: Malicious vs Normal Verdicts
+    const donutCtx = document.getElementById("verdictDonutChart").getContext("2d");
+    new Chart(donutCtx, {
+        type: "doughnut",
+        data: {
+            labels: ["Malicious", "Normal"],
+            datasets: [{
+                data: [{{ malicious_count }}, {{ normal_count }}],
+                backgroundColor: ["#ff2a55", "#00e676"],
+                borderColor: "#0d1524",
+                borderWidth: 3,
+                hoverOffset: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "52%",
+            plugins: {
+                legend: {
+                    position: "bottom",
+                    labels: {
+                        color: "#cbd5e1",
+                        boxWidth: 10,
+                        padding: 18,
+                        font: { family: "Inter", size: 12 }
+                    }
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,130 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}ZERO//TRACE{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div class="zt-shell">
+        <!-- Role-Aware Left Sidebar -->
+        <aside class="zt-sidebar">
+            <a href="{% url 'dashboard' %}" class="zt-brand">
+                <div class="zt-brand-title">
+                    <i class="bi bi-diamond-fill text-info" style="font-size: 0.75rem;"></i>
+                    <span>ZERO//TRACE</span>
+                </div>
+                <div class="zt-brand-sub">AI THREAT INTELLIGENCE</div>
+            </a>
+
+            <div class="zt-nav-scroll">
+                {% if user.role == 'admin' or user.is_superuser %}
+                    <div class="zt-nav-group">Overview</div>
+                    <a href="{% url 'dashboard' %}" class="zt-nav-link {% if request.path == '/dashboard/' %}active{% endif %}">
+                        <i class="bi bi-grid-1x2"></i> Dashboard
+                    </a>
+
+                    <div class="zt-nav-group">Graph Intelligence</div>
+                    <a href="/dashboard/graph-explorer/" class="zt-nav-link {% if 'graph-explorer' in request.path %}active{% endif %}">
+                        <i class="bi bi-diagram-3"></i> Graph Explorer
+                    </a>
+                    <a href="/dashboard/embeddings/" class="zt-nav-link {% if 'embeddings' in request.path %}active{% endif %}">
+                        <i class="bi bi-bounding-box-circles"></i> Embeddings
+                    </a>
+
+                    <div class="zt-nav-group">Model Intelligence</div>
+                    <a href="/training/" class="zt-nav-link {% if '/training/' in request.path %}active{% endif %}">
+                        <i class="bi bi-cpu"></i> Model Training
+                    </a>
+
+                    <div class="zt-nav-group">Data</div>
+                    <a href="/datasets/" class="zt-nav-link {% if '/datasets/' in request.path %}active{% endif %}">
+                        <i class="bi bi-database"></i> Datasets
+                    </a>
+                    <a href="/reports/" class="zt-nav-link {% if '/reports/' in request.path %}active{% endif %}">
+                        <i class="bi bi-file-earmark-bar-graph"></i> Reports
+                    </a>
+
+                    <div class="zt-nav-group">System</div>
+                    <a href="{% url 'profile' %}" class="zt-nav-link {% if '/profile/' in request.path %}active{% endif %}">
+                        <i class="bi bi-person"></i> User Profile
+                    </a>
+                {% else %}
+                    <div class="zt-nav-group">Overview</div>
+                    <a href="{% url 'dashboard' %}" class="zt-nav-link {% if request.path == '/dashboard/' %}active{% endif %}">
+                        <i class="bi bi-grid-1x2"></i> Dashboard
+                    </a>
+                    <a href="/detection/upload/" class="zt-nav-link {% if '/detection/upload/' in request.path %}active{% endif %}">
+                        <i class="bi bi-cloud-arrow-up"></i> Traffic Analysis
+                    </a>
+                    <a href="/detection/history/" class="zt-nav-link {% if '/detection/history/' in request.path or '/detection/result/' in request.path %}active{% endif %}">
+                        <i class="bi bi-activity"></i> Detection Center
+                    </a>
+                    <a href="/reports/" class="zt-nav-link {% if '/reports/' in request.path %}active{% endif %}">
+                        <i class="bi bi-file-earmark-bar-graph"></i> Reports
+                    </a>
+
+                    <div class="zt-nav-group">System</div>
+                    <a href="{% url 'profile' %}" class="zt-nav-link {% if '/profile/' in request.path %}active{% endif %}">
+                        <i class="bi bi-person"></i> User Profile
+                    </a>
+                {% endif %}
+            </div>
+
+            <div class="zt-sidebar-footer">
+                <div class="zt-user-box">
+                    <div class="zt-avatar-sm">{{ user.username|slice:":1" }}</div>
+                    <div class="overflow-hidden">
+                        <div class="fw-semibold text-white small text-truncate">{{ user.username }}</div>
+                        <div class="font-mono" style="font-size: 0.64rem; color: var(--neon-cyan);">
+                            {% if user.role == 'admin' or user.is_superuser %}ADMIN{% else %}USER{% endif %}
+                        </div>
+                    </div>
+                </div>
+                <a href="{% url 'logout' %}" class="zt-logout-btn">
+                    <i class="bi bi-box-arrow-right"></i> LOGOUT
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <div class="zt-main-wrap">
+            <header class="zt-topbar">
+                <div class="zt-breadcrumb">
+                    SECURITY CENTER / <strong>{% block breadcrumb %}DASHBOARD{% endblock %}</strong>
+                </div>
+                <div class="zt-telemetry">
+                    <span><span class="zt-pulse-dot"></span> SYSTEM UPTIME: <strong class="text-white">OPERATIONAL</strong></span>
+                    <span>MODEL: <span class="zt-model-pill">SELF-SUPERVISED ONLINE</span></span>
+                    <span><i class="bi bi-clock me-1"></i>UTC: <strong id="zt-utc-clock" class="text-white">--:--:--</strong></span>
+                </div>
+            </header>
+
+            <main class="zt-content">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show py-2 small" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script src="{% static 'js/main.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

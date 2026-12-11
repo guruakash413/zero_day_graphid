@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+
+{% block title %}Model Training - ZERO//TRACE{% endblock %}
+{% block breadcrumb %}MODEL TRAINING LAB{% endblock %}
+
+{% block extra_css %}
+<style>
+    .zt-table { width: 100%; border-collapse: collapse; }
+    .zt-table th {
+        font-family: var(--font-mono);
+        font-size: 0.66rem;
+        letter-spacing: 0.09em;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        padding: 0.9rem 1.2rem;
+        border-bottom: 1px solid var(--border-subtle);
+    }
+    .zt-table td {
+        padding: 1rem 1.2rem;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+        vertical-align: middle;
+        font-size: 0.85rem;
+    }
+    .zt-status-completed {
+        border: 1px solid rgba(0, 230, 118, 0.55);
+        background: rgba(0, 230, 118, 0.1);
+        color: var(--neon-green);
+        font-family: var(--font-mono);
+        font-size: 0.65rem;
+        padding: 0.2rem 0.55rem;
+        border-radius: 4px;
+    }
+    .zt-progress-track {
+        width: 90px;
+        height: 6px;
+        background: #1e293b;
+        border-radius: 99px;
+        overflow: hidden;
+        display: inline-block;
+        vertical-align: middle;
+    }
+    .zt-progress-fill {
+        height: 100%;
+        background: var(--neon-cyan);
+        box-shadow: 0 0 8px rgba(0, 229, 255, 0.6);
+    }
+    .zt-modal-content {
+        background: #0d1524;
+        border: 1px solid rgba(0, 229, 255, 0.35);
+        border-radius: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Banner -->
+<div class="zt-hero-card d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+        <h3 class="fw-bold text-white mb-1 d-flex align-items-center gap-2">
+            <i class="bi bi-cpu-fill text-info"></i> Self-Supervised Graph Model Lab
+        </h3>
+        <p class="text-secondary mb-0 small">
+            Train, evaluate and analyze GNN representation embeddings on preprocessed traffic flow subgraphs.
+        </p>
+    </div>
+    <button type="button" class="zt-btn-cyan" data-bs-toggle="modal" data-bs-target="#newTrainingModal">
+        <i class="bi bi-play-circle-fill"></i> NEW TRAINING JOB
+    </button>
+</div>
+
+<!-- Active & Historic Training Jobs Table -->
+<div class="zt-card">
+    <div class="p-3 px-4 border-bottom" style="border-color: var(--border-subtle) !important;">
+        <div class="fw-semibold text-white small d-flex align-items-center gap-2">
+            <i class="bi bi-cpu text-info"></i> Active &amp; Historic Training Jobs
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="zt-table">
+            <thead>
+                <tr>
+                    <th>Job Name</th>
+                    <th>Dataset Profile</th>
+                    <th>Status</th>
+                    <th>Training Progress</th>
+                    <th>Accuracy</th>
+                    <th>F1 Score</th>
+                    <th>Execution Date</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for job in jobs %}
+                <tr>
+                    <td class="font-mono text-white fw-semibold">{{ job.job_name }}</td>
+                    <td class="font-mono text-secondary">{{ job.dataset.name }}</td>
+                    <td>
+                        {% if job.status == 'COMPLETED' %}
+                            <span class="zt-status-completed">COMPLETED</span>
+                        {% elif job.status == 'FAILED' %}
+                            <span class="zt-badge-red">FAILED</span>
+                        {% else %}
+                            <span class="zt-badge-cyan">{{ job.status }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="zt-progress-track">
+                                <div class="zt-progress-fill" style="width: {{ job.progress }}%;"></div>
+                            </div>
+                            <span class="font-mono small text-secondary">{{ job.progress }}%</span>
+                        </div>
+                    </td>
+                    <td class="font-mono text-white">{{ job.accuracy }}</td>
+                    <td class="font-mono text-white">{{ job.f1_score }}</td>
+                    <td class="font-mono text-secondary">{{ job.created_at|date:"d M Y H:i" }}</td>
+                    <td class="text-end">
+                        <a href="{% url 'training_metrics' job.id %}" class="zt-btn-outline-cyan py-1 px-3">
+                            <i class="bi bi-activity"></i> VIEW METRICS
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="text-center py-5 text-secondary font-mono small">
+                        No training jobs executed yet. Upload a dataset first, then click <strong>NEW TRAINING JOB</strong>.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- New Training Job Modal -->
+<div class="modal fade" id="newTrainingModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content zt-modal-content">
+            <div class="modal-header border-secondary border-opacity-25">
+                <h6 class="modal-title font-mono text-white">
+                    <i class="bi bi-cpu text-info me-2"></i>LAUNCH SELF-SUPERVISED TRAINING
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'start_training' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    {% if datasets %}
+                        <div class="mb-3">
+                            <label class="zt-auth-label">Training Job Name*</label>
+                            <input type="text" name="job_name" class="zt-input-dark" placeholder="e.g. sample1" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="zt-auth-label">Select Dataset Profile*</label>
+                            <select name="dataset_id" class="zt-input-dark" required>
+                                {% for ds in datasets %}
+                                    <option value="{{ ds.id }}">{{ ds.name }} ({{ ds.dataset_type }} — {{ ds.records_count }} rows)</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="zt-auth-label">Training Epochs (Autoencoder Iterations)</label>
+                            <input type="number" name="epochs" value="60" min="20" max="200" class="zt-input-dark">
+                        </div>
+                    {% else %}
+                        <div class="alert alert-warning small font-mono mb-0">
+                            No datasets available. Please upload a CSV in <a href="{% url 'dataset_list' %}" class="text-info">Datasets</a> first.
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="modal-footer border-secondary border-opacity-25">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    {% if datasets %}
+                        <button type="submit" class="zt-btn-cyan">START TRAINING</button>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

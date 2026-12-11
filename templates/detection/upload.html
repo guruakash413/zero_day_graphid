@@ -1,0 +1,193 @@
+{% extends 'base.html' %}
+
+{% block title %}Upload Traffic - ZERO//TRACE{% endblock %}
+{% block breadcrumb %}DETECTION OPERATIONS{% endblock %}
+
+{% block extra_css %}
+<style>
+    .zt-stepper-card {
+        background: var(--bg-panel);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 1.15rem 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+    .zt-stepper {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem;
+        overflow-x: auto;
+    }
+    .zt-step {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.4rem;
+        min-width: 82px;
+        font-family: var(--font-mono);
+        font-size: 0.62rem;
+        letter-spacing: 0.08em;
+        color: #475569;
+    }
+    .zt-step-circle {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 1.5px solid #334155;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.7rem;
+        font-weight: 700;
+        background: #080d18;
+    }
+    .zt-step.active { color: var(--neon-cyan); }
+    .zt-step.active .zt-step-circle {
+        border-color: var(--neon-cyan);
+        color: var(--neon-cyan);
+        box-shadow: 0 0 12px rgba(0, 229, 255, 0.45);
+    }
+    .zt-upload-card {
+        max-width: 680px;
+        margin: 0 auto;
+        background: var(--bg-panel);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        overflow: hidden;
+    }
+    .zt-dropzone {
+        position: relative;
+        border: 1.5px dashed rgba(0, 229, 255, 0.35);
+        border-radius: 10px;
+        background: rgba(6, 10, 19, 0.65);
+        padding: 2.75rem 1.5rem;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        overflow: hidden;
+    }
+    .zt-dropzone:hover, .zt-dropzone.dragover {
+        border-color: var(--neon-cyan);
+        background: rgba(0, 229, 255, 0.06);
+    }
+    .zt-scan-line {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 56%;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+        box-shadow: 0 0 14px var(--neon-cyan);
+        opacity: 0.8;
+        pointer-events: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- 7-Step Pipeline Stepper -->
+<div class="zt-stepper-card">
+    <div class="zt-stepper">
+        <div class="zt-step active"><div class="zt-step-circle">1</div><span>TRAFFIC</span></div>
+        <div class="zt-step"><div class="zt-step-circle">2</div><span>PREPROCESS</span></div>
+        <div class="zt-step"><div class="zt-step-circle">3</div><span>GRAPH</span></div>
+        <div class="zt-step"><div class="zt-step-circle">4</div><span>GNN</span></div>
+        <div class="zt-step"><div class="zt-step-circle">5</div><span>EMBEDDING</span></div>
+        <div class="zt-step"><div class="zt-step-circle">6</div><span>ANOMALY</span></div>
+        <div class="zt-step"><div class="zt-step-circle">7</div><span>DETECTION</span></div>
+    </div>
+</div>
+
+<!-- Centered Upload Card -->
+<div class="zt-upload-card">
+    <div class="px-4 py-3 border-bottom" style="border-color: var(--border-subtle) !important;">
+        <div class="fw-semibold text-white small d-flex align-items-center gap-2">
+            <i class="bi bi-shield-fill-check text-info"></i> Analyze Live Network Traffic
+        </div>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="p-4">
+        {% csrf_token %}
+
+        <label class="zt-auth-label mb-2">Network Flow File</label>
+        <div id="trafficDropzone" class="zt-dropzone mb-4">
+            <div class="zt-scan-line"></div>
+            <input type="file" name="file" id="trafficCsvInput" accept=".csv" class="d-none" required>
+            <i class="bi bi-file-earmark-arrow-up-fill fs-1 mb-2 d-block" style="color: var(--neon-cyan);"></i>
+            <div id="dropzoneTitle" class="fw-semibold text-white mb-1">
+                Click or drag traffic CSV file here
+            </div>
+            <div id="dropzoneSub" class="small text-secondary">
+                Upload flow-based traffic CSV file for real-time intrusion scanning
+            </div>
+        </div>
+
+        <div class="mb-4">
+            <label class="zt-auth-label">Target Detection Model</label>
+            <select name="model_id" class="zt-input-dark" required>
+                <option value="">-----</option>
+                {% for m in models %}
+                    <option value="{{ m.id }}">{{ m.job_name }} (Accuracy: {{ m.accuracy }} | F1: {{ m.f1_score }})</option>
+                {% endfor %}
+            </select>
+            <div class="small text-secondary mt-1" style="font-size: 0.72rem;">
+                Choose the active self-supervised model to evaluate and score anomalies.
+            </div>
+        </div>
+
+        {% if not models %}
+            <div class="alert alert-warning small font-mono mb-3">
+                No trained GNN models found. Ask an Admin to complete a training job in Model Training Lab first.
+            </div>
+        {% endif %}
+
+        <button type="submit" class="zt-btn-cyan w-100 justify-content-center py-2" {% if not models %}disabled{% endif %}>
+            <i class="bi bi-search"></i> RUN ZERO-DAY THREAT SCAN
+        </button>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const dropzone = document.getElementById("trafficDropzone");
+    const fileInput = document.getElementById("trafficCsvInput");
+    const titleEl = document.getElementById("dropzoneTitle");
+    const subEl = document.getElementById("dropzoneSub");
+
+    dropzone.addEventListener("click", () => fileInput.click());
+
+    const showFile = (file) => {
+        if (!file) return;
+        titleEl.textContent = file.name;
+        subEl.textContent = `${(file.size / 1024).toFixed(2)} KB ready for 7-stage graph anomaly scanning`;
+    };
+
+    fileInput.addEventListener("change", () => showFile(fileInput.files[0]));
+
+    ["dragenter", "dragover"].forEach(ev => {
+        dropzone.addEventListener(ev, (e) => {
+            e.preventDefault();
+            dropzone.classList.add("dragover");
+        });
+    });
+
+    ["dragleave", "drop"].forEach(ev => {
+        dropzone.addEventListener(ev, (e) => {
+            e.preventDefault();
+            dropzone.classList.remove("dragover");
+        });
+    });
+
+    dropzone.addEventListener("drop", (e) => {
+        const files = e.dataTransfer.files;
+        if (files.length) {
+            fileInput.files = files;
+            showFile(files[0]);
+        }
+    });
+});
+</script>
+{% endblock %}
