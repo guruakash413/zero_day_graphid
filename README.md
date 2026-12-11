@@ -48,7 +48,7 @@ zero_day_graphid/
 
 1. **Clone the repository and enter the project folder:**
    ```powershell
-   git clone [https://github.com/guruakash413/zero_day_graphid.git](https://github.com/guruakash413/zero_day_graphid.git)
+   git clone https://github.com/guruakash413/zero_day_graphid.git
    cd zero_day_graphid
    ```
 
